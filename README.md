@@ -58,7 +58,8 @@ Semi-DCSS/
 │   ├── autoencoder.py          model, pretraining and the training loops
 │   ├── objectives.py           loss terms
 │   ├── rbf.py                  RBF layer (the clustering head)
-│   ├── general_functions.py    constraint and distance matrices, saving results
+│   ├── constraints.py          constraint and distance matrices
+│   ├── general_functions.py    folders and saving results
 │   ├── visualization.py        t-SNE plots
 │   ├── evaluation.py           ACC, purity, NMI, ARI
 │   └── datasets.py             dataset loaders

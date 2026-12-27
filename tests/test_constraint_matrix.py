@@ -3,14 +3,14 @@ import sys
 import torch
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from semi_dcss.general_functions import General_Functions
+from semi_dcss.constraints import Constraints
 
 torch.set_printoptions(profile="full")
 
 labels = torch.tensor([[0], [1], [2], [3], [4], [0], [2], [4]]) # nx1 type tensor
 
-constraint_matrix = General_Functions().make_constraint_matrix(labels)
-constraint_matrix_optimized = General_Functions().make_constraint_matrix(labels, optimizer_version=True)
+constraint_matrix = Constraints().make_constraint_matrix(labels)
+constraint_matrix_optimized = Constraints().make_constraint_matrix(labels, optimizer_version=True)
 
 print("Labels:", labels.flatten())
 print(constraint_matrix)
@@ -18,8 +18,8 @@ print("Optimized version is the same:", torch.equal(constraint_matrix, constrain
 
 labels = torch.tensor([0, 1, 2, 3, 4, 0, 2, 4]) # n, type tensor
 
-constraint_matrix = General_Functions().make_constraint_matrix(labels)
-constraint_matrix_optimized = General_Functions().make_constraint_matrix(labels, optimizer_version=True)
+constraint_matrix = Constraints().make_constraint_matrix(labels)
+constraint_matrix_optimized = Constraints().make_constraint_matrix(labels, optimizer_version=True)
 
 print("Labels:", labels)
 print(constraint_matrix)
