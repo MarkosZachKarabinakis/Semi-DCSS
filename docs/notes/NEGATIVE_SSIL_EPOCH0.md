@@ -19,7 +19,7 @@
 | `:222-223` | New `avg_soft_silhouette` and `avg_entropy` = sum / `len(self.dataloader)` (274 batches) |
 | `:224` | The print now shows `Entropy` (λ-weighted sum, as before), `Avg Entropy`, `SSil` (plain sum) and `Avg SSil` |
 
-The other two loops (`train_semi_supervised_autoencoder`, `train_semi_forces_autoencoder`) are unchanged. They still multiply SSil by λ.
+The other two loops (`train_semi_distance_autoencoder`, `train_semi_force_autoencoder`) are unchanged. They still multiply SSil by λ.
 
 The `Soft_Sil` column in `df_eval` (`:221`) now stores the sum without λ, so it's 100× larger than in older saved results.
 

@@ -52,8 +52,8 @@ notebooks/*.ipynb                      entry points: settings + run order (secti
 | Notebook | Training method | Constraints |
 |---|---|---|
 | `DCSS_Demo.ipynb` | `train_autoencoder()` | None (original DCSS) |
-| `Semi-Distance-DCSS_Demo.ipynb` | `train_semi_supervised_autoencoder(semi_lambda)` | Built per batch from that batch's labels |
-| `Semi-Force-DCSS_Demo.ipynb` | `train_semi_forces_autoencoder(constraint_matrix, attraction_lambda, repulsion_lambda)` | Full n×n matrix from all labels, built once in the notebook |
+| `Semi-Distance-DCSS_Demo.ipynb` | `train_semi_distance_autoencoder(semi_lambda)` | Built per batch from that batch's labels |
+| `Semi-Force-DCSS_Demo.ipynb` | `train_semi_force_autoencoder(constraint_matrix, attraction_lambda, repulsion_lambda)` | Full n×n matrix from all labels, built once in the notebook |
 
 ### Constraint helpers
 
@@ -104,7 +104,7 @@ Methods of `GenericAutoencoder`, by purpose:
 | Store settings | `set_general_training_variables`, `set_pretraining_variables`, `set_training_variables`, `set_path_variables` |
 | Build results path | `set_path` → `self.data_dir_path` |
 | Forward passes | `forward`, `encoder`, `forward_softMax` |
-| Training stages | `pretrain_autoencoder`, `kmeans_initialization`, `train_autoencoder`, `train_semi_supervised_autoencoder`, `train_semi_forces_autoencoder` |
+| Training stages | `pretrain_autoencoder`, `kmeans_initialization`, `train_autoencoder`, `train_semi_distance_autoencoder`, `train_semi_force_autoencoder` |
 | Whole-dataset pass | `get_latent_data` → `(data, z, labels)` for every sample |
 | Output | `save_pretrained_weights`, `get_cluster_centers` |
 | Helper | `torch_to_numpy`: soft memberships → hard cluster ids (argmax) |
@@ -140,8 +140,8 @@ How the other notebooks differ:
 
 | Notebook | Differences |
 |---|---|
-| `Semi-Distance-DCSS_Demo.ipynb` | Global Variables also sets the seeds. Parameters adds `semi_lambda`. Step 7 calls `train_semi_supervised_autoencoder(semi_lambda=semi_lambda)`. The "Constraint Matrix" heading has no code under it |
-| `Semi-Force-DCSS_Demo.ipynb` | A Lambdas cell at the top holds all four λ. Global Variables also sets the seeds. A Constraint Matrix cell after Load Dataset builds the full matrix from all labels on `device` and prints its size. Step 7 calls `train_semi_forces_autoencoder(constraint_matrix=..., attraction_lambda=..., repulsion_lambda=...)` |
+| `Semi-Distance-DCSS_Demo.ipynb` | Global Variables also sets the seeds. Parameters adds `semi_lambda`. Step 7 calls `train_semi_distance_autoencoder(semi_lambda=semi_lambda)`. The "Constraint Matrix" heading has no code under it |
+| `Semi-Force-DCSS_Demo.ipynb` | A Lambdas cell at the top holds all four λ. Global Variables also sets the seeds. A Constraint Matrix cell after Load Dataset builds the full matrix from all labels on `device` and prints its size. Step 7 calls `train_semi_force_autoencoder(constraint_matrix=..., attraction_lambda=..., repulsion_lambda=...)` |
 
 ### Settings (current values in the notebooks)
 
@@ -189,14 +189,14 @@ After the last batch:
 
 It returns the last epoch's `(z, labels, clusters)`.
 
-**`train_semi_supervised_autoencoder(semi_lambda)`** (Semi-DCSS) is the same loop, plus per batch:
+**`train_semi_distance_autoencoder(semi_lambda)`** (Semi-DCSS) is the same loop, plus per batch:
 
 1. `D = make_distance_matrix(z)`: B×B squared distances.
 2. `C = make_constraint_matrix(labels)`: B×B constraints from the batch's own labels.
 3. `semi_loss = semi_supervised_loss(D, C)`: must-link pairs add their distance, cannot-link pairs subtract it.
 4. `total_loss = … + semi_lambda · semi_loss`
 
-**`train_semi_forces_autoencoder(constraint_matrix, attraction_lambda, repulsion_lambda)`** (Semi-Force-DCSS) is the same loop, plus per batch:
+**`train_semi_force_autoencoder(constraint_matrix, attraction_lambda, repulsion_lambda)`** (Semi-Force-DCSS) is the same loop, plus per batch:
 
 1. `D = make_distance_matrix(z)`: B×B squared distances.
 2. `C = make_sub_matrix(constraint_matrix, index)`: the batch's block of the full matrix, moved to `device`.
