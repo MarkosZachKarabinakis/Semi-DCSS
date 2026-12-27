@@ -51,7 +51,7 @@ notebooks/*.ipynb                      entry points: settings + run order (secti
 | Notebook | Training method | Constraints |
 |---|---|---|
 | `DCSS_Demo.ipynb` | `train_autoencoder()` | None (original DCSS) |
-| `Semi-DCSS_Demo.ipynb` | `train_semi_supervised_autoencoder(semi_lambda)` | Built per batch from that batch's labels |
+| `Semi-Distance-DCSS_Demo.ipynb` | `train_semi_supervised_autoencoder(semi_lambda)` | Built per batch from that batch's labels |
 | `Semi-Force-DCSS_Demo.ipynb` | `train_semi_forces_autoencoder(constraint_matrix, attraction_lambda, repulsion_lambda)` | Full n×n matrix from all labels, built once in the notebook |
 
 ### Constraint helpers
@@ -139,7 +139,7 @@ How the other notebooks differ:
 
 | Notebook | Differences |
 |---|---|
-| `Semi-DCSS_Demo.ipynb` | Global Variables also sets the seeds. Parameters adds `semi_lambda`. Step 7 calls `train_semi_supervised_autoencoder(semi_lambda=semi_lambda)`. The "Constraint Matrix" heading has no code under it |
+| `Semi-Distance-DCSS_Demo.ipynb` | Global Variables also sets the seeds. Parameters adds `semi_lambda`. Step 7 calls `train_semi_supervised_autoencoder(semi_lambda=semi_lambda)`. The "Constraint Matrix" heading has no code under it |
 | `Semi-Force-DCSS_Demo.ipynb` | A Lambdas cell at the top holds all four λ. Global Variables also sets the seeds. A Constraint Matrix cell after Load Dataset builds the full matrix from all labels on `device` and prints its size. Step 7 calls `train_semi_forces_autoencoder(constraint_matrix=..., attraction_lambda=..., repulsion_lambda=...)` |
 
 ### Settings (current values in the notebooks)
