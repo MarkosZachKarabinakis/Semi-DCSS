@@ -8,7 +8,7 @@ from mnist import MNIST
 SHUFFLE = True 
 IMG_SIZE = 28
 
-folder_path = './Datasets/'
+folder_path = './datasets/'
 
 def get_pendigits_np():
     data = np.vstack([

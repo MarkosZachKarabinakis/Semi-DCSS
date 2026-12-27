@@ -30,22 +30,22 @@ Who calls whom:
 
 ```
 notebooks/*.ipynb                      entry points: settings + run order (section 4)
-├── Datasets.py                        get_dataset()                  dataset name → DataLoader
-├── Autoencoder.py                     the model + all training stages
-│   ├── RBF.py                         RBF layer                      the clustering head
-│   ├── Objectives.py                  soft_silhouette(), entropy()   loss terms (+ constraint losses)
-│   ├── Evaluation.py                  Evaluator                      ACC, PUR, NMI, ARI
-│   └── General_Functions.py           create_directory()             folder for the weights
+├── datasets.py                        get_dataset()                  dataset name → DataLoader
+├── autoencoder.py                     the model + all training stages
+│   ├── rbf.py                         RBF layer                      the clustering head
+│   ├── objectives.py                  soft_silhouette(), entropy()   loss terms (+ constraint losses)
+│   ├── evaluation.py                  Evaluator                      ACC, PUR, NMI, ARI
+│   └── general_functions.py           create_directory()             folder for the weights
 │                                      constraint helpers             distance and constraint matrices
-├── General_Functions.py               make_constraint_matrix()       labels → n×n constraints (Semi-Force)
+├── general_functions.py               make_constraint_matrix()       labels → n×n constraints (Semi-Force)
 │                                      save_excel()                   scores → Data.xlsx
-└── Visualization.py                   plot_tsne()                    latent space → PNG
-    └── General_Functions.py           save_plot()                    plot folder + file name
+└── visualization.py                   plot_tsne()                    latent space → PNG
+    └── general_functions.py           save_plot()                    plot folder + file name
 ```
 
-- All code files are in `semi_dcss/`. The notebooks and tests import them as `semi_dcss.<file>`, e.g. `from semi_dcss.Autoencoder import Autoencoder`.
+- All code files are in `semi_dcss/`. The notebooks and tests import them as `semi_dcss.<file>`, e.g. `from semi_dcss.autoencoder import Autoencoder`.
 - There is no script or CLI entry point. Everything runs from the notebooks in `notebooks/`. Their first cell switches to the repo root.
-- `tests/` holds test scripts for the constraint helpers in `General_Functions.py` and `Objectives.py`. They are not part of the run.
+- `tests/` holds test scripts for the constraint helpers in `general_functions.py` and `objectives.py`. They are not part of the run.
 
 ### Notebooks
 
@@ -59,13 +59,13 @@ notebooks/*.ipynb                      entry points: settings + run order (secti
 
 | Function | Where | What it does |
 |---|---|---|
-| `make_constraint_matrix(labels, optimizer_version)` | `General_Functions.py:90` | labels → n×n matrix: +1 same label, −1 different label, 0 on the diagonal. `optimizer_version=True` uses broadcasting and int8. The default is a double loop with floats |
-| `make_distance_matrix(z)` | `General_Functions.py:116` | B×B **squared** Euclidean distances between the rows of `z` |
-| `make_sub_matrix(matrix, indexes)` | `General_Functions.py:122` | The B×B block for the batch's indexes |
-| `keep_value(tensor, value)` | `General_Functions.py:125` | Keeps entries equal to `value`, sets the rest to 0. Must-link = keep 1, cannot-link = keep −1 |
-| `semi_supervised_loss(D, C)` | `Objectives.py:45` | Σ D ⊙ C / B |
-| `attraction_force(D, ML)` | `Objectives.py:49` | Σ D ⊙ ML / B |
-| `repulsion_force(D, CL)` | `Objectives.py:53` | Σ abs(CL) / (2 + D) / B |
+| `make_constraint_matrix(labels, optimizer_version)` | `general_functions.py:90` | labels → n×n matrix: +1 same label, −1 different label, 0 on the diagonal. `optimizer_version=True` uses broadcasting and int8. The default is a double loop with floats |
+| `make_distance_matrix(z)` | `general_functions.py:116` | B×B **squared** Euclidean distances between the rows of `z` |
+| `make_sub_matrix(matrix, indexes)` | `general_functions.py:122` | The B×B block for the batch's indexes |
+| `keep_value(tensor, value)` | `general_functions.py:125` | Keeps entries equal to `value`, sets the rest to 0. Must-link = keep 1, cannot-link = keep −1 |
+| `semi_supervised_loss(D, C)` | `objectives.py:45` | Σ D ⊙ C / B |
+| `attraction_force(D, ML)` | `objectives.py:49` | Σ D ⊙ ML / B |
+| `repulsion_force(D, CL)` | `objectives.py:53` | Σ abs(CL) / (2 + D) / B |
 
 ---
 
@@ -223,9 +223,9 @@ each batch (data, labels, index):
     index  → position in the dataset; picks the batch's block of the full constraint matrix in Semi-Force
 ```
 
-`dataset_name` is turned into the function name `get_<name>_np` in `semi_dcss/Datasets.py`.
+`dataset_name` is turned into the function name `get_<name>_np` in `semi_dcss/datasets.py`.
 
-| `dataset_name` | Type | Classes (label values) | Files needed in `Datasets/` |
+| `dataset_name` | Type | Classes (label values) | Files needed in `datasets/` |
 |---|---|---|---|
 | `emnist_balanced_digits` | image | 10 (0–9) | `Emnist/emnist-balanced-*` |
 | `emnist_balanced_letters_A_J` | image | 10 (10–19) | `Emnist/emnist-balanced-*` |
@@ -263,7 +263,7 @@ Results/<dataset_name>/SSAE/<n_epochs>_Eps_ld_<latent_dim>_out_<n_clusters>_bs_<
 ## 8. Hidden settings and traps
 
 **Setup**
-- [ ] All paths are relative to the repo root (`./Datasets/`, `./Results/`). The first cell of each notebook switches to it.
+- [ ] All paths are relative to the repo root (`./datasets/`, `./Results/`). The first cell of each notebook switches to it.
 - [ ] `n_clusters` and `is_mlp_ae` are not derived from the dataset. Set them to match it (`letters_U_Z` needs 6).
 - [ ] `set_path()` reads values stored by `set_general_training_variables`, `set_training_variables` and `set_path_variables`, so it must be called after them.
 - [ ] Fixed in code, not in the notebook: softmax temperature 0.25, pretraining weight decay 1e-5, entropy base 2, image size 28 (the CNN only works with 28×28 images).
@@ -287,7 +287,7 @@ Results/<dataset_name>/SSAE/<n_epochs>_Eps_ld_<latent_dim>_out_<n_clusters>_bs_<
 
 **Logging**
 - [ ] The loss values (`Rec_Loss`, `Cl_Loss`, `Soft_Sil`, the printed `Entropy`, `Semi L`, `Attr L`, `Rep L`, and the pretraining `Loss`) are **sums over the epoch's batches**, not means. `Avg Entropy` and `Avg SSil` (printed by `train_autoencoder` only) are means. ACC, PUR, NMI and ARI are computed once over the whole epoch.
-- [ ] `Soft_Sil` is on different scales. `train_autoencoder` stores the plain sum (`Autoencoder.py:203`). The two semi methods store it multiplied by `sil_lambda` (`:271`, `:341`). So `Cl_Loss + Soft_Sil = n_batches × sil_lambda` holds only in the semi methods.
+- [ ] `Soft_Sil` is on different scales. `train_autoencoder` stores the plain sum (`autoencoder.py:203`). The two semi methods store it multiplied by `sil_lambda` (`:271`, `:341`). So `Cl_Loss + Soft_Sil = n_batches × sil_lambda` holds only in the semi methods.
 - [ ] `Cl_Loss`, the printed `Entropy` and the constraint terms are multiplied by their λ in all three methods.
 - [ ] Entropy and the constraint terms are printed but not saved to `df_eval`.
 
@@ -307,8 +307,8 @@ Results/<dataset_name>/SSAE/<n_epochs>_Eps_ld_<latent_dim>_out_<n_clusters>_bs_<
 
 ## 9. Not used by any notebook
 
-- `get_similarity_data`, `forward_similarity`, `decoder` (`Autoencoder.py`)
-- `find_images_to_plot` (`General_Functions.py`), and the double-loop branch of `make_constraint_matrix` (every call passes `optimizer_version=True`)
-- `plot_image`, `plot_collage`, `plot`, `plot_3D` (`Visualization.py`)
-- All RBF functions except `gaussian`, and `basis_func_dict` (`RBF.py`)
+- `get_similarity_data`, `forward_similarity`, `decoder` (`autoencoder.py`)
+- `find_images_to_plot` (`general_functions.py`), and the double-loop branch of `make_constraint_matrix` (every call passes `optimizer_version=True`)
+- `plot_image`, `plot_collage`, `plot`, `plot_3D` (`visualization.py`)
+- All RBF functions except `gaussian`, and `basis_func_dict` (`rbf.py`)
 - All `Evaluator.get_*` methods. `get_cluster_accuracy` and `get_purity` would fail, because they return attributes that are never set.
