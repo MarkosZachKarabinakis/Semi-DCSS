@@ -96,7 +96,7 @@ Written by Claude on 2026-12-27, at commit `81adcbe` on `main`.
 - Semi-Distance builds C per batch from the batch's labels. Semi-Force builds the full n×n int8 matrix once in the notebook: 4.90 GB for `emnist_mnist`, kept on the device. It takes the batch block with `make_sub_matrix`.
 - Pipeline: load data → pretrain autoencoder (reconstruction) → k-means init of the RBF centres → train → evaluate (ACC, PUR, NMI, ARI), save Excel and t-SNE.
 - Softmax temperature is 0.25, fixed in code (`autoencoder.py:73`).
-- The name "Semi-DCSS" is the project. In `docs/ARCHITECTURE.md` it is still used as the label of the distance method in a few places (see section 11).
+- The name "Semi-DCSS" is the project, never a method label. The distance method is always "Semi-Distance-DCSS".
 
 ---
 
@@ -122,6 +122,7 @@ Semi-DCSS/
 │   ├── ARCHITECTURE.md         full code guide: map, run sequence, training loops, data, outputs, traps, unused code
 │   ├── CLAUDE_SKILL.md         working-style skill (guide mode / do-as-told mode)
 │   ├── CLAUDE_NOTES.md         this file
+│   ├── assets/                 README banner: banner-light.svg, banner-dark.svg + -static versions (reduced motion)
 │   └── notes/
 │       ├── NEGATIVE_SSIL_EPOCH0.md   guide-mode research note, paused (section 9)
 │       └── PRETTY_PRINTING.md        how to add or remove printed columns
@@ -240,7 +241,6 @@ Conventions:
 ## 7. Git and GitHub workflow
 
 - Work happens on `mk-<topic>` branches or directly on `main` when the user says so. The user commits, pushes, opens the PR and merges it. Then they say "updated and back to main".
-- Local branch `mk-constraints-refactoring` still exists (merged).
 - PRs so far: #1 `mk-constraint-matrix`, #2 `mk-restructure`, #3 `mk-code-restructure`, #4 `mk-makefile`, #5 `mk-constraints-refactoring`.
 - PyCharm warns about line separators on `objectives.py` and `requirements.txt`. They have CRLF endings from upstream; a moved file counts as new, so the warning shows up. Harmless. Explain it in two lines if asked.
 
@@ -280,6 +280,8 @@ Conventions:
 11. Pretty printing: a scratch notebook with options A (aligned table), B (with ▲/▼) and C (every 10th epoch). The user picked **Option A**, saw it run in an example notebook, then had it integrated (`printing.py` + `print_row` in the 3 loops). Scratch and example notebooks were deleted. Added `docs/notes/PRETTY_PRINTING.md`. Committed and pushed by the user.
 12. EMNIST download guide given in chat (section 6). Not yet in the README.
 13. This file.
+14. README banner: an animated SVG (points scatter → constraints → clusters) in `docs/assets/`, light/dark plus static reduced-motion versions, shown with a `<picture>` block under the README title. The final SVGs were built in a separate session from a consultant's spec. Theme switching was checked in Chrome.
+15. Cleanup: removed the v1 banner, the banner spec and the merged local branch `mk-constraints-refactoring`. Fixed `CLAUDE_SKILL.md` line refs and the method label in `ARCHITECTURE.md`.
 
 ---
 
@@ -301,8 +303,6 @@ Don't comment on these unless the user asks.
 
 | Item | Status |
 |---|---|
-| `docs/CLAUDE_SKILL.md` line 15 says `autoencoder.py:203` and `:271` | Now `:207` and `:277`. Mentioned, not fixed |
-| `docs/ARCHITECTURE.md` calls the distance method "Semi-DCSS" in sections 1, 4, 5 and 6 | README uses Semi-Distance-DCSS. Asked once, no answer |
 | README has no download steps for EMNIST, HAR or Waveform | EMNIST steps exist only in chat (section 6). README steps vs Git LFS was asked, no answer |
 | Readable rewrite of `printing.py` (named fields, comments, same output) | Offered, no answer |
 | Unused `import torch` in `general_functions.py` | Mentioned only |

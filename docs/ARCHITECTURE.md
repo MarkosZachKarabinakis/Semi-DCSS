@@ -20,7 +20,7 @@ How the true labels are used:
 | Version | Labels in training? |
 |---|---|
 | DCSS | No. Only for scores and plot colours |
-| Semi-DCSS, Semi-Force-DCSS | Yes. Turned into pairwise constraints: same label = must-link (+1), different label = cannot-link (−1). Right now every pair gets a constraint |
+| Semi-Distance-DCSS, Semi-Force-DCSS | Yes. Turned into pairwise constraints: same label = must-link (+1), different label = cannot-link (−1). Right now every pair gets a constraint |
 
 ---
 
@@ -152,7 +152,7 @@ How the other notebooks differ:
 
 | Name | Current value | Meaning |
 |---|---|---|
-| `dataset_name` | `emnist_mnist` (Semi-DCSS: `emnist_balanced_digits`) | See section 6 |
+| `dataset_name` | `emnist_mnist` (Semi-Distance-DCSS: `emnist_balanced_digits`) | See section 6 |
 | `batch_size` | 256 | Batch size for every stage |
 | `n_clusters` | 10 | Number of clusters. Must match the dataset |
 | `latent_dim` | 10 | Size of `z` |
@@ -160,9 +160,9 @@ How the other notebooks differ:
 | `n_pret_epochs`, `pret_lr` | 100, 1e-3 | Pretraining |
 | `n_epochs`, `lr` | 100, 5e-4 | Training |
 | `sil_lambda`, `entr_lambda` | 0.01, 0.01 | Weights of the two clustering loss terms |
-| `semi_lambda` | 0.8 | Semi-DCSS only. Weight of the constraint loss |
+| `semi_lambda` | 0.8 | Semi-Distance-DCSS only. Weight of the constraint loss |
 | `attraction_lambda`, `repulsion_lambda` | 0.0005, 0.0005 | Semi-Force only. Weights of the two force terms |
-| `seed` | none in DCSS; 42 in Semi-DCSS; 6 in Semi-Force | torch and numpy seeds, plus cuDNN deterministic mode |
+| `seed` | none in DCSS; 42 in Semi-Distance-DCSS; 6 in Semi-Force | torch and numpy seeds, plus cuDNN deterministic mode |
 | `use_pretrain` | True | True = pretrain now. False = load saved weights |
 | `is_mlp_ae` | False | True = MLP (tabular). False = CNN (images). Must match the dataset |
 
@@ -192,7 +192,7 @@ After the last batch:
 
 It returns the last epoch's `(z, labels, clusters)`.
 
-**`train_semi_distance_autoencoder(semi_lambda)`** (Semi-DCSS) is the same loop, plus per batch:
+**`train_semi_distance_autoencoder(semi_lambda)`** (Semi-Distance-DCSS) is the same loop, plus per batch:
 
 1. `D = make_distance_matrix(z)`: B×B squared distances.
 2. `C = make_constraint_matrix(labels)`: B×B constraints from the batch's own labels.
@@ -222,7 +222,7 @@ get_dataset()       TensorDataset + DataLoader (shuffled) → stored on the mode
 
 each batch (data, labels, index):
     data   → the model, in every stage
-    labels → Evaluator and plot colours; constraints in Semi-DCSS
+    labels → Evaluator and plot colours; constraints in Semi-Distance-DCSS
     index  → position in the dataset; picks the batch's block of the full constraint matrix in Semi-Force
 ```
 
