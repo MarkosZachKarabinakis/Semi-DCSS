@@ -225,7 +225,7 @@ class GenericAutoencoder(nn.Module):
 
         return self.latent_data_list, self.labels_list, self.clusters_list
 
-    def train_semi_supervised_autoencoder(self, semi_lambda):
+    def train_semi_distance_autoencoder(self, semi_lambda):
         self.df_eval = pd.DataFrame(columns=['Rec_Loss','Cl_Loss','Soft_Sil','Accuracy','Purity','Nmi','Ari'])
 
         optimizer = optim.Adam(self.parameters(), lr=self.lr)
@@ -292,7 +292,7 @@ class GenericAutoencoder(nn.Module):
 
         return self.latent_data_list, self.labels_list, self.clusters_list
 
-    def train_semi_forces_autoencoder(self, constraint_matrix, attraction_lambda, repulsion_lambda):
+    def train_semi_force_autoencoder(self, constraint_matrix, attraction_lambda, repulsion_lambda):
         self.df_eval = pd.DataFrame(columns=['Rec_Loss','Cl_Loss','Soft_Sil','Accuracy','Purity','Nmi','Ari'])
 
         optimizer = optim.Adam(self.parameters(), lr=self.lr)
