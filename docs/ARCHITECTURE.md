@@ -1,4 +1,4 @@
-# Architecture Guide: DCSS (Deep Clustering with Soft Silhouette)
+# Architecture Guide: Semi-DCSS (DCSS with pairwise constraints)
 
 How the code is put together and how a run moves through it. This describes the code as it is.
 
@@ -12,10 +12,15 @@ One notebook run:
 2. Builds an autoencoder with an extra clustering head.
 3. **Pretrains** it to reconstruct its input.
 4. **Initialises** the cluster centres with k-means.
-5. **Trains** it to reconstruct and form clusters at the same time.
+5. **Trains** it to reconstruct and form clusters at the same time. The semi-supervised versions add a pairwise-constraint loss.
 6. Saves the per-epoch scores to Excel and a t-SNE plot to PNG.
 
-True labels never enter training. They are only used for scores and plot colours.
+How the true labels are used:
+
+| Version | Labels in training? |
+|---|---|
+| DCSS | No. Only for scores and plot colours |
+| Semi-DCSS, Semi-Force-DCSS | Yes. Turned into pairwise constraints: same label = must-link (+1), different label = cannot-link (−1). Right now every pair gets a constraint |
 
 ---
 
@@ -24,20 +29,42 @@ True labels never enter training. They are only used for scores and plot colours
 Who calls whom:
 
 ```
-DCSS_Demo.ipynb                        entry point: settings + run order
+notebooks/*.ipynb                      entry points: settings + run order (section 4)
 ├── Datasets/Datasets.py               get_dataset()                  dataset name → DataLoader
 ├── Autoencoder.py                     the model + all training stages
 │   ├── RBF.py                         RBF layer                      the clustering head
-│   ├── Objectives.py                  soft_silhouette(), entropy()   loss terms
+│   ├── Objectives.py                  soft_silhouette(), entropy()   loss terms (+ constraint losses)
 │   ├── Evaluations/Evaluation.py      Evaluator                      ACC, PUR, NMI, ARI
 │   └── General_Functions.py           create_directory()             folder for the weights
-├── General_Functions.py               save_excel()                   scores → Data.xlsx
+│                                      constraint helpers             distance and constraint matrices
+├── General_Functions.py               make_constraint_matrix()       labels → n×n constraints (Semi-Force)
+│                                      save_excel()                   scores → Data.xlsx
 └── Visualization.py                   plot_tsne()                    latent space → PNG
     └── General_Functions.py           save_plot()                    plot folder + file name
 ```
 
-- There is no script or CLI entry point. Everything runs from the notebook, from the repo root.
-- `Code-Tests/` holds a test script for `make_constraint_matrix` (in `General_Functions.py`). It is not part of the run.
+- There is no script or CLI entry point. Everything runs from the notebooks in `notebooks/`. Their first cell switches to the repo root.
+- `tests/` holds test scripts for the constraint helpers in `General_Functions.py` and `Objectives.py`. They are not part of the run.
+
+### Notebooks
+
+| Notebook | Training method | Constraints |
+|---|---|---|
+| `DCSS_Demo.ipynb` | `train_autoencoder()` | None (original DCSS) |
+| `Semi-DCSS_Demo.ipynb` | `train_semi_supervised_autoencoder(semi_lambda)` | Built per batch from that batch's labels |
+| `Semi-Force-DCSS_Demo.ipynb` | `train_semi_forces_autoencoder(constraint_matrix, attraction_lambda, repulsion_lambda)` | Full n×n matrix from all labels, built once in the notebook |
+
+### Constraint helpers
+
+| Function | Where | What it does |
+|---|---|---|
+| `make_constraint_matrix(labels, optimizer_version)` | `General_Functions.py:90` | labels → n×n matrix: +1 same label, −1 different label, 0 on the diagonal. `optimizer_version=True` uses broadcasting and int8. The default is a double loop with floats |
+| `make_distance_matrix(z)` | `General_Functions.py:116` | B×B **squared** Euclidean distances between the rows of `z` |
+| `make_sub_matrix(matrix, indexes)` | `General_Functions.py:122` | The B×B block for the batch's indexes |
+| `keep_value(tensor, value)` | `General_Functions.py:125` | Keeps entries equal to `value`, sets the rest to 0. Must-link = keep 1, cannot-link = keep −1 |
+| `semi_supervised_loss(D, C)` | `Objectives.py:45` | Σ D ⊙ C / B |
+| `attraction_force(D, ML)` | `Objectives.py:49` | Σ D ⊙ ML / B |
+| `repulsion_force(D, CL)` | `Objectives.py:53` | Σ abs(CL) / (2 + D) / B |
 
 ---
 
@@ -76,7 +103,7 @@ Methods of `GenericAutoencoder`, by purpose:
 | Store settings | `set_general_training_variables`, `set_pretraining_variables`, `set_training_variables`, `set_path_variables` |
 | Build results path | `set_path` → `self.data_dir_path` |
 | Forward passes | `forward`, `encoder`, `forward_softMax` |
-| Training stages | `pretrain_autoencoder`, `kmeans_initialization`, `train_autoencoder` |
+| Training stages | `pretrain_autoencoder`, `kmeans_initialization`, `train_autoencoder`, `train_semi_supervised_autoencoder`, `train_semi_forces_autoencoder` |
 | Whole-dataset pass | `get_latent_data` → `(data, z, labels)` for every sample |
 | Output | `save_pretrained_weights`, `get_cluster_centers` |
 | Helper | `torch_to_numpy`: soft memberships → hard cluster ids (argmax) |
@@ -84,7 +111,8 @@ Methods of `GenericAutoencoder`, by purpose:
 What the object holds:
 
 - **From the constructor:** `device`, `n_clusters`, `input_dim`, `latent_dim`, `negative_slope`, and its own `Evaluator` and `Objectives`.
-- **From the setters:** `dataloader`, `batch_size`, epochs, learning rates, both λ, `dataset_name`, `path_to_module`. `set_path` adds `data_dir_path`.
+- **From the setters:** `dataloader`, `batch_size`, epochs, learning rates, `sil_lambda`, `entr_lambda`, `dataset_name`, `path_to_module`. `set_path` adds `data_dir_path`.
+- **Not stored:** the constraint λ (`semi_lambda`, `attraction_lambda`, `repulsion_lambda`) and the constraint matrix. They are arguments of the training methods.
 - **After training:** `df_eval` (the score table), and the last epoch's `latent_data_list`, `labels_list`, `clusters_list`.
 
 The DataLoader is stored on the model (`self.dataloader`). Every stage loops over it, so the stage methods take no data arguments.
@@ -93,9 +121,11 @@ The DataLoader is stored on the model (`self.dataloader`). Every stage loops ove
 
 ## 4. Run sequence (notebook, top to bottom)
 
+`DCSS_Demo.ipynb`:
+
 | # | Notebook cell | Code called | Effect |
 |---|---|---|---|
-| 1 | Libraries, Global Variables, Visualization | — | Imports, picks `cuda:0` or CPU, creates `Visualization()` |
+| 1 | Libraries, Global Variables, Visualization | — | Imports, switches to the repo root, picks `cuda:0` or CPU, creates `Visualization()` |
 | 2 | Load Dataset | `get_dataset(dataset_name, batch_size)` | Returns `dataloader, input_dim, data_np, labels` |
 | 3 | Parameters | — | Sets the remaining settings by hand |
 | 4 | Create Autoencoder Model | `Autoencoder(...)` or `CD_Autoencoder(...)`, the 4 setters, `set_path()`, `.to(device)` | Model ready, results path known |
@@ -105,13 +135,20 @@ The DataLoader is stored on the model (`self.dataloader`). Every stage loops ove
 | 8 | Save Clustering Results | `General_Functions().save_excel(data_dir_path, df_eval)` | `df_eval` added as a new sheet in `Data.xlsx` |
 | 9 | Plot Clustering Results | `get_cluster_centers()`, `get_latent_data()`, `plot_tsne(...)` | t-SNE PNG saved |
 
-### Settings (notebook defaults)
+How the other notebooks differ:
 
-`dataset_name`, `batch_size` and `n_clusters` are set in the **Load Dataset** cell. The rest are in the **Parameters** cell.
+| Notebook | Differences |
+|---|---|
+| `Semi-DCSS_Demo.ipynb` | Global Variables also sets the seeds. Parameters adds `semi_lambda`. Step 7 calls `train_semi_supervised_autoencoder(semi_lambda=semi_lambda)`. The "Constraint Matrix" heading has no code under it |
+| `Semi-Force-DCSS_Demo.ipynb` | A Lambdas cell at the top holds all four λ. Global Variables also sets the seeds. A Constraint Matrix cell after Load Dataset builds the full matrix from all labels on `device` and prints its size. Step 7 calls `train_semi_forces_autoencoder(constraint_matrix=..., attraction_lambda=..., repulsion_lambda=...)` |
 
-| Name | Default | Meaning |
+### Settings (current values in the notebooks)
+
+`dataset_name`, `batch_size` and `n_clusters` are set in the **Load Dataset** cell. The rest are in the **Parameters** cell, except in Semi-Force, where the four λ are in the **Lambdas** cell and the seed is in **Global Variables**.
+
+| Name | Current value | Meaning |
 |---|---|---|
-| `dataset_name` | `emnist_balanced_letters_A_J` | See section 6 |
+| `dataset_name` | `emnist_mnist` (Semi-DCSS: `emnist_balanced_digits`) | See section 6 |
 | `batch_size` | 256 | Batch size for every stage |
 | `n_clusters` | 10 | Number of clusters. Must match the dataset |
 | `latent_dim` | 10 | Size of `z` |
@@ -119,6 +156,9 @@ The DataLoader is stored on the model (`self.dataloader`). Every stage loops ove
 | `n_pret_epochs`, `pret_lr` | 100, 1e-3 | Pretraining |
 | `n_epochs`, `lr` | 100, 5e-4 | Training |
 | `sil_lambda`, `entr_lambda` | 0.01, 0.01 | Weights of the two clustering loss terms |
+| `semi_lambda` | 0.8 | Semi-DCSS only. Weight of the constraint loss |
+| `attraction_lambda`, `repulsion_lambda` | 0.0005, 0.0005 | Semi-Force only. Weights of the two force terms |
+| `seed` | none in DCSS; 42 in Semi-DCSS; 6 in Semi-Force | torch and numpy seeds, plus cuDNN deterministic mode |
 | `use_pretrain` | True | True = pretrain now. False = load saved weights |
 | `is_mlp_ae` | False | True = MLP (tabular). False = CNN (images). Must match the dataset |
 
@@ -126,9 +166,9 @@ The DataLoader is stored on the model (`self.dataloader`). Every stage loops ove
 
 ## 5. Inside the training stages
 
-**`train_autoencoder()`**, repeated `n_epochs` times.
+**`train_autoencoder()`** (DCSS), repeated `n_epochs` times.
 
-For each batch `(data, labels)` from `self.dataloader`:
+For each batch `(data, labels, index)` from `self.dataloader`:
 
 1. Reshape `data` to `(B, input_dim, 28, 28)` if CNN.
 2. Forward passes: `forward` → reconstruction, `encoder` → `z`, `forward_softMax` → soft memberships.
@@ -148,6 +188,22 @@ After the last batch:
 
 It returns the last epoch's `(z, labels, clusters)`.
 
+**`train_semi_supervised_autoencoder(semi_lambda)`** (Semi-DCSS) is the same loop, plus per batch:
+
+1. `D = make_distance_matrix(z)`: B×B squared distances.
+2. `C = make_constraint_matrix(labels)`: B×B constraints from the batch's own labels.
+3. `semi_loss = semi_supervised_loss(D, C)`: must-link pairs add their distance, cannot-link pairs subtract it.
+4. `total_loss = … + semi_lambda · semi_loss`
+
+**`train_semi_forces_autoencoder(constraint_matrix, attraction_lambda, repulsion_lambda)`** (Semi-Force-DCSS) is the same loop, plus per batch:
+
+1. `D = make_distance_matrix(z)`: B×B squared distances.
+2. `C = make_sub_matrix(constraint_matrix, index)`: the batch's block of the full matrix, moved to `device`.
+3. `ML = keep_value(C, 1)`, `CL = keep_value(C, -1)`.
+4. `attraction = attraction_force(D, ML)`: pulls must-link pairs together.
+5. `repulsion = repulsion_force(D, CL)`: pushes cannot-link pairs apart. Each pair adds at most 1/2.
+6. `total_loss = … + attraction_lambda · attraction + repulsion_lambda · repulsion`
+
 **`pretrain_autoencoder()`** is the same loop with only `rec_loss`, Adam with `pret_lr` and weight decay 1e-5, and no scoring. Only the encoder and decoder change.
 
 **`kmeans_initialization()`** runs `get_latent_data()` over the whole dataset, fits k-means on `z`, and replaces the RBF centres with the k-means centres.
@@ -160,9 +216,10 @@ It returns the last epoch's `(z, labels, clusters)`.
 get_<name>_np()     loads files, min-max scales          → numpy data, labels
 get_dataset()       TensorDataset + DataLoader (shuffled) → stored on the model as self.dataloader
 
-each batch (data, labels):
+each batch (data, labels, index):
     data   → the model, in every stage
-    labels → Evaluator and plot colours only
+    labels → Evaluator and plot colours; constraints in Semi-DCSS
+    index  → position in the dataset; picks the batch's block of the full constraint matrix in Semi-Force
 ```
 
 `dataset_name` is turned into the function name `get_<name>_np` in `Datasets/Datasets.py`.
@@ -187,6 +244,8 @@ each batch (data, labels):
 
 ## 7. Outputs on disk
 
+All three training methods use the same path:
+
 ```
 Results/<dataset_name>/SSAE/<n_epochs>_Eps_ld_<latent_dim>_out_<n_clusters>_bs_<batch_size>_lr_<lr>_sil_lambda_<…>_entr_lambda_<…>/
 ├── Weigths/autoencoder_weights.pth       written after pretraining, only when use_pretrain=True (whole model)
@@ -194,7 +253,7 @@ Results/<dataset_name>/SSAE/<n_epochs>_Eps_ld_<latent_dim>_out_<n_clusters>_bs_<
 └── Experiments/TSNE/Experiment_N_TSNE.png
 ```
 
-`df_eval` columns (one row per epoch): `Rec_Loss, Cl_Loss, Soft_Sil, Accuracy, Purity, Nmi, Ari`.
+`df_eval` columns (one row per epoch, the same for all three methods): `Rec_Loss, Cl_Loss, Soft_Sil, Accuracy, Purity, Nmi, Ari`.
 
 `Results/` and `*.png` are git-ignored.
 
@@ -203,11 +262,12 @@ Results/<dataset_name>/SSAE/<n_epochs>_Eps_ld_<latent_dim>_out_<n_clusters>_bs_<
 ## 8. Hidden settings and traps
 
 **Setup**
-- [ ] Run from the repo root. All paths are relative (`./Datasets/`, `./Results/`).
+- [ ] All paths are relative to the repo root (`./Datasets/`, `./Results/`). The first cell of each notebook switches to it.
 - [ ] `n_clusters` and `is_mlp_ae` are not derived from the dataset. Set them to match it (`letters_U_Z` needs 6).
 - [ ] `set_path()` reads values stored by `set_general_training_variables`, `set_training_variables` and `set_path_variables`, so it must be called after them.
 - [ ] Fixed in code, not in the notebook: softmax temperature 0.25, pretraining weight decay 1e-5, entropy base 2, image size 28 (the CNN only works with 28×28 images).
-- [ ] There are no random seeds, so runs differ. The only seed is `np.random.seed(42)` inside `get_synthetic_np`.
+- [ ] `DCSS_Demo.ipynb` sets no seeds, so its runs differ. The other two notebooks seed torch and numpy and turn on cuDNN deterministic mode. Runs repeat only from a fresh kernel with all cells run in order.
+- [ ] `get_synthetic_np` calls `np.random.seed(42)`, which overrides the notebook's numpy seed.
 
 **Data**
 - [ ] EMNIST letter subsets keep their original labels (A–J = 10–19). They are not renumbered to 0–9.
@@ -219,14 +279,20 @@ Results/<dataset_name>/SSAE/<n_epochs>_Eps_ld_<latent_dim>_out_<n_clusters>_bs_<
 - [ ] Soft silhouette is computed per batch, so its value depends on `batch_size`.
 - [ ] Per-epoch scores use the memberships collected during training (each taken before that batch's update), not a separate clean pass.
 
+**Constraints**
+- [ ] `make_distance_matrix` returns **squared** distances, despite its name.
+- [ ] The full constraint matrix in Semi-Force is n×n int8: for `emnist_mnist` (70,010 points) that is 4.90 GB, kept on `device`.
+- [ ] In `semi_supervised_loss`, cannot-link pairs add −distance, so the loss has no lower bound. In Semi-Force, each repulsion pair is bounded by 1/2.
+
 **Logging**
-- [ ] The loss values (`Rec_Loss`, `Cl_Loss`, `Soft_Sil`, printed `Entropy`, and the pretraining `Loss`) are **sums over the epoch's batches**, not means. ACC, PUR, NMI and ARI are computed once over the whole epoch.
-- [ ] `Cl_Loss`, `Soft_Sil` and `Entropy` are already multiplied by their λ, so `Cl_Loss + Soft_Sil = n_batches × sil_lambda`.
-- [ ] Entropy is printed but not saved to `df_eval`.
+- [ ] The loss values (`Rec_Loss`, `Cl_Loss`, `Soft_Sil`, the printed `Entropy`, `Semi L`, `Attr L`, `Rep L`, and the pretraining `Loss`) are **sums over the epoch's batches**, not means. `Avg Entropy` and `Avg SSil` (printed by `train_autoencoder` only) are means. ACC, PUR, NMI and ARI are computed once over the whole epoch.
+- [ ] `Soft_Sil` is on different scales. `train_autoencoder` stores the plain sum (`Autoencoder.py:203`). The two semi methods store it multiplied by `sil_lambda` (`:271`, `:341`). So `Cl_Loss + Soft_Sil = n_batches × sil_lambda` holds only in the semi methods.
+- [ ] `Cl_Loss`, the printed `Entropy` and the constraint terms are multiplied by their λ in all three methods.
+- [ ] Entropy and the constraint terms are printed but not saved to `df_eval`.
 
 **Results folder**
-- [ ] The folder name includes `dataset_name`, `n_epochs`, `latent_dim`, `n_clusters`, `batch_size`, `lr` and both λ.
-- [ ] It does **not** include `n_pret_epochs`, `pret_lr`, `negative_slope` or the model type (MLP/CNN). Runs that differ only in those share a folder, and pretraining overwrites the weights.
+- [ ] The folder name includes `dataset_name`, `n_epochs`, `latent_dim`, `n_clusters`, `batch_size`, `lr`, `sil_lambda` and `entr_lambda`.
+- [ ] It does **not** include the training method, the seed, the constraint λ, `n_pret_epochs`, `pret_lr`, `negative_slope` or the model type (MLP/CNN). Runs that differ only in those share a folder and a `Data.xlsx`, and pretraining overwrites the weights.
 - [ ] Changing any setting that is in the name makes `use_pretrain=False` look in a different folder, which may have no weights.
 - [ ] Weights are loaded with `torch.load` without `map_location`, so weights saved on a GPU fail to load on a CPU-only machine.
 - [ ] The weights folder is spelled `Weigths`.
@@ -238,10 +304,10 @@ Results/<dataset_name>/SSAE/<n_epochs>_Eps_ld_<latent_dim>_out_<n_clusters>_bs_<
 
 ---
 
-## 9. Not used by the notebook
+## 9. Not used by any notebook
 
 - `get_similarity_data`, `forward_similarity`, `decoder` (`Autoencoder.py`)
-- `find_images_to_plot`, `make_constraint_matrix` (`General_Functions.py`)
+- `find_images_to_plot` (`General_Functions.py`), and the double-loop branch of `make_constraint_matrix` (every call passes `optimizer_version=True`)
 - `plot_image`, `plot_collage`, `plot`, `plot_3D` (`Visualization.py`)
 - All RBF functions except `gaussian`, and `basis_func_dict` (`RBF.py`)
 - All `Evaluator.get_*` methods. `get_cluster_accuracy` and `get_purity` would fail, because they return attributes that are never set.
