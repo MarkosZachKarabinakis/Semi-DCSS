@@ -68,14 +68,38 @@ Semi-DCSS/
 ├── docs/                       architecture guide and notes
 ├── experiments/                experiment tracker (Excel)
 ├── Dockerfile
+├── Makefile                    Docker setup commands (make setup-cpu / setup-gpu)
 └── requirements.txt
 ```
 
 ## Setup
 
+### Quick start with make
+
+You need **Docker Desktop**, **Git** and **make** (on macOS, make comes with the Xcode Command Line Tools).
+
+```bash
+git clone https://github.com/MarkosZachKarabinakis/Semi-DCSS.git
+cd Semi-DCSS
+make setup-gpu    # or: make setup-cpu
+```
+
+`make setup-gpu` / `make setup-cpu` builds the image and starts JupyterLab, all in one go.
+
+| Command | What it does |
+|---|---|
+| `make setup-cpu` / `make setup-gpu` | First-time setup: builds the image, then starts JupyterLab |
+| `make build` | Builds (or rebuilds) the Docker image |
+| `make start-cpu` / `make start-gpu` | Starts JupyterLab. Creates the container the first time, restarts the same container after that |
+| `make` | Lists the commands |
+
+> [!NOTE]
+> - CPU and GPU use separate containers, `semi-dcss-cpu` and `semi-dcss-gpu`, because GPU access is fixed when a container is created.
+> - Containers are kept. Stop one with `docker stop semi-dcss-cpu` (or `semi-dcss-gpu`), and `make start-cpu` / `make start-gpu` starts it again.
+
 ### Docker
 
-You need **Docker Desktop** and **Git**.
+The same setup by hand. You need **Docker Desktop** and **Git**.
 
 ```bash
 # 1. Clone the repo
@@ -85,12 +109,12 @@ cd Semi-DCSS
 # 2. Build the image
 docker build -t semi-dcss .
 
-# 3. Start JupyterLab
-docker run --name semi-dcss -p 8888:8888 -v "${PWD}:/app" semi-dcss
+# 3. Start JupyterLab (CPU)
+docker run --name semi-dcss-cpu -p 8888:8888 -v "${PWD}:/app" semi-dcss
 ```
 
 > [!TIP]
-> With an NVIDIA GPU, add `--gpus all` after `docker run`. Without one, training runs on the CPU.
+> With an NVIDIA GPU, start it with `docker run --gpus all --name semi-dcss-gpu -p 8888:8888 -v "${PWD}:/app" semi-dcss` instead. Without a GPU, training runs on the CPU.
 
 The repo is mounted at `/app`, so changes on your machine show up in the container straight away. JupyterLab prints a URL like `http://127.0.0.1:8888/lab?token=...`. Open it in your browser.
 
@@ -150,10 +174,10 @@ Results are saved in `Results/<dataset_name>/SSAE/<settings>/` (git-ignored):
 
 ## Tests
 
-The scripts in `tests/` run the constraint helpers (`make_constraint_matrix`, `make_distance_matrix`, `make_sub_matrix`, `keep_value`, `semi_supervised_loss`) on small examples and print the inputs and outputs, so you can check them by eye. Run them from the repo root, for example inside the container:
+The scripts in `tests/` run the constraint helpers (`make_constraint_matrix`, `make_distance_matrix`, `make_sub_matrix`, `keep_value`, `semi_supervised_loss`) on small examples and print the inputs and outputs, so you can check them by eye. Run them from the repo root, for example inside the running container (`semi-dcss-cpu` or `semi-dcss-gpu`):
 
 ```bash
-docker exec -it semi-dcss python tests/test_constraint_matrix.py
+docker exec -it semi-dcss-cpu python tests/test_constraint_matrix.py
 ```
 
 ## Docs
