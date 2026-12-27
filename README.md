@@ -32,15 +32,15 @@ The loss terms are in `semi_dcss/Objectives.py`. See [`docs/ARCHITECTURE.md`](do
 ```
 Semi-DCSS/
 ├── semi_dcss/                  all code
-│   ├── Autoencoder.py          model, pretraining and the three training loops
-│   ├── Objectives.py           loss terms: soft silhouette, entropy, constraint losses
+│   ├── Autoencoder.py          model, pretraining and the training loops
+│   ├── Objectives.py           loss terms
 │   ├── RBF.py                  RBF layer (the clustering head)
 │   ├── General_Functions.py    constraint and distance matrices, saving results
 │   ├── Visualization.py        t-SNE plots
 │   ├── Evaluation.py           ACC, purity, NMI, ARI
 │   └── Datasets.py             dataset loaders
 ├── notebooks/                  one notebook per method: settings and run order
-├── Datasets/                   dataset files
+├── datasets/                   dataset files
 ├── tests/                      test scripts for the constraint helpers
 ├── docs/                       architecture guide and notes
 ├── experiments/                experiment tracker (Excel)
