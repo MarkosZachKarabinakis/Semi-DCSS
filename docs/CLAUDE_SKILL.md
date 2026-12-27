@@ -10,7 +10,7 @@ The user is learning this codebase (the DCSS deep-clustering paper code) while e
 ## This project
 
 - **What it is:** the user's own copy of gvardakas/Soft-Silhouette, called Semi-DCSS. `origin` is their repo. There is no `upstream` remote.
-- **Reference files:** `docs/ARCHITECTURE.md` is the structure guide. Notebooks are in `notebooks/`, tests in `tests/`, notes in `docs/notes/`, the experiment tracker in `experiments/`.
+- **Reference files:** `docs/ARCHITECTURE.md` is the structure guide. Code is in `semi_dcss/`, notebooks in `notebooks/`, tests in `tests/`, notes in `docs/notes/`, the experiment tracker in `experiments/`.
 - **Running code:** it runs in Docker. The Python packages are not installed on the host, so code usually can't be run here. When something couldn't be run, say so.
 - **Deliberate user changes:** lines marked `# markos` are deliberate. For example, `Autoencoder.py:203` sums `Soft_Sil` without `sil_lambda`, and `:271` sums it with `sil_lambda`. Don't flag these as bugs.
 - **Git:** never commit, push or change git state unless told to.

@@ -10,14 +10,14 @@ All three methods use DCSS as their core. They differ only in the training loss.
 | Method | Training loss | Notebook |
 |---|---|---|
 | DCSS | reconstruction + `sil_lambda` · (1 − soft silhouette) + `entr_lambda` · entropy | `notebooks/DCSS_Demo.ipynb` |
-| Semi-DCSS | DCSS loss + `semi_lambda` · constraint loss | `notebooks/Semi-DCSS_Demo.ipynb` |
+| Semi-Distance-DCSS | DCSS loss + `semi_lambda` · constraint loss | `notebooks/Semi-Distance-DCSS_Demo.ipynb` |
 | Semi-Force-DCSS | DCSS loss + `attraction_lambda` · attraction + `repulsion_lambda` · repulsion | `notebooks/Semi-Force-DCSS_Demo.ipynb` |
 
 Constraints come from the dataset labels: same label = must-link (+1), different label = cannot-link (−1).
 
 | Term | Formula | Effect |
 |---|---|---|
-| Constraint loss (Semi-DCSS) | (1/B) · Σᵢⱼ Cᵢⱼ · dᵢⱼ² | Pulls must-link pairs together, pushes cannot-link pairs apart |
+| Constraint loss (Semi-Distance-DCSS) | (1/B) · Σᵢⱼ Cᵢⱼ · dᵢⱼ² | Pulls must-link pairs together, pushes cannot-link pairs apart |
 | Attraction (Semi-Force-DCSS) | (1/B) · Σᵢⱼ over must-link pairs of dᵢⱼ² | Pulls must-link pairs together |
 | Repulsion (Semi-Force-DCSS) | (1/B) · Σᵢⱼ over cannot-link pairs of 1 / (2 + dᵢⱼ²) | Pushes cannot-link pairs apart |
 
@@ -25,23 +25,25 @@ Constraints come from the dataset labels: same label = must-link (+1), different
 - Cᵢⱼ = +1 for must-link, −1 for cannot-link, 0 when i = j.
 - B is the batch size. The sums run over all ordered pairs (i, j) in the batch, so each pair counts twice.
 
-The loss terms are in `Objectives.py`. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full training loops.
+The loss terms are in `semi_dcss/Objectives.py`. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full training loops.
 
 ## Repository layout
 
 ```
 Semi-DCSS/
-├── notebooks/              one notebook per method: settings and run order
-├── Autoencoder.py          model, pretraining and the three training loops
-├── Objectives.py           loss terms: soft silhouette, entropy, constraint losses
-├── RBF.py                  RBF layer (the clustering head)
-├── General_Functions.py    constraint and distance matrices, saving results
-├── Visualization.py        t-SNE plots
-├── Evaluations/            ACC, purity, NMI, ARI
-├── Datasets/               dataset loaders (Datasets.py) and dataset files
-├── tests/                  test scripts for the constraint helpers
-├── docs/                   architecture guide and notes
-├── experiments/            experiment tracker (Excel)
+├── semi_dcss/                  all code
+│   ├── Autoencoder.py          model, pretraining and the three training loops
+│   ├── Objectives.py           loss terms: soft silhouette, entropy, constraint losses
+│   ├── RBF.py                  RBF layer (the clustering head)
+│   ├── General_Functions.py    constraint and distance matrices, saving results
+│   ├── Visualization.py        t-SNE plots
+│   ├── Evaluation.py           ACC, purity, NMI, ARI
+│   └── Datasets.py             dataset loaders
+├── notebooks/                  one notebook per method: settings and run order
+├── Datasets/                   dataset files
+├── tests/                      test scripts for the constraint helpers
+├── docs/                       architecture guide and notes
+├── experiments/                experiment tracker (Excel)
 ├── Dockerfile
 └── requirements.txt
 ```
@@ -101,7 +103,7 @@ Set `dataset_name` in the notebook's **Load Dataset** cell. Put the dataset file
 2. In **Load Dataset**, set `dataset_name`, `batch_size` and `n_clusters`.
 3. In **Parameters**, set the rest. In Semi-Force-DCSS the λ values are in the **Lambdas** cell at the top.
    - `use_pretrain = True` pretrains the autoencoder and saves its weights. `False` loads saved weights.
-4. Restart the kernel and run all cells in order. Semi-DCSS and Semi-Force-DCSS set the seed in **Global Variables**. Runs repeat only from a fresh kernel.
+4. Restart the kernel and run all cells in order. Semi-Distance-DCSS and Semi-Force-DCSS set the seed in **Global Variables**. Runs repeat only from a fresh kernel.
 5. Results are saved in `Results/<dataset_name>/SSAE/<settings>/` (git-ignored):
 
    | Output | What it holds |
