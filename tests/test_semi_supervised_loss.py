@@ -3,8 +3,8 @@ import sys
 import torch
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from General_Functions import General_Functions
-from Objectives import Objectives
+from semi_dcss.General_Functions import General_Functions
+from semi_dcss.Objectives import Objectives
 
 torch.set_printoptions(profile="full")
 

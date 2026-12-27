@@ -25,23 +25,25 @@ Constraints come from the dataset labels: same label = must-link (+1), different
 - Cᵢⱼ = +1 for must-link, −1 for cannot-link, 0 when i = j.
 - B is the batch size. The sums run over all ordered pairs (i, j) in the batch, so each pair counts twice.
 
-The loss terms are in `Objectives.py`. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full training loops.
+The loss terms are in `semi_dcss/Objectives.py`. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full training loops.
 
 ## Repository layout
 
 ```
 Semi-DCSS/
-├── notebooks/              one notebook per method: settings and run order
-├── Autoencoder.py          model, pretraining and the three training loops
-├── Objectives.py           loss terms: soft silhouette, entropy, constraint losses
-├── RBF.py                  RBF layer (the clustering head)
-├── General_Functions.py    constraint and distance matrices, saving results
-├── Visualization.py        t-SNE plots
-├── Evaluations/            ACC, purity, NMI, ARI
-├── Datasets/               dataset loaders (Datasets.py) and dataset files
-├── tests/                  test scripts for the constraint helpers
-├── docs/                   architecture guide and notes
-├── experiments/            experiment tracker (Excel)
+├── semi_dcss/                  all code
+│   ├── Autoencoder.py          model, pretraining and the three training loops
+│   ├── Objectives.py           loss terms: soft silhouette, entropy, constraint losses
+│   ├── RBF.py                  RBF layer (the clustering head)
+│   ├── General_Functions.py    constraint and distance matrices, saving results
+│   ├── Visualization.py        t-SNE plots
+│   ├── Evaluation.py           ACC, purity, NMI, ARI
+│   └── Datasets.py             dataset loaders
+├── notebooks/                  one notebook per method: settings and run order
+├── Datasets/                   dataset files
+├── tests/                      test scripts for the constraint helpers
+├── docs/                       architecture guide and notes
+├── experiments/                experiment tracker (Excel)
 ├── Dockerfile
 └── requirements.txt
 ```

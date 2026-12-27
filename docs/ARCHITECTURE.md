@@ -30,11 +30,11 @@ Who calls whom:
 
 ```
 notebooks/*.ipynb                      entry points: settings + run order (section 4)
-├── Datasets/Datasets.py               get_dataset()                  dataset name → DataLoader
+├── Datasets.py                        get_dataset()                  dataset name → DataLoader
 ├── Autoencoder.py                     the model + all training stages
 │   ├── RBF.py                         RBF layer                      the clustering head
 │   ├── Objectives.py                  soft_silhouette(), entropy()   loss terms (+ constraint losses)
-│   ├── Evaluations/Evaluation.py      Evaluator                      ACC, PUR, NMI, ARI
+│   ├── Evaluation.py                  Evaluator                      ACC, PUR, NMI, ARI
 │   └── General_Functions.py           create_directory()             folder for the weights
 │                                      constraint helpers             distance and constraint matrices
 ├── General_Functions.py               make_constraint_matrix()       labels → n×n constraints (Semi-Force)
@@ -43,6 +43,7 @@ notebooks/*.ipynb                      entry points: settings + run order (secti
     └── General_Functions.py           save_plot()                    plot folder + file name
 ```
 
+- All code files are in `semi_dcss/`. The notebooks and tests import them as `semi_dcss.<file>`, e.g. `from semi_dcss.Autoencoder import Autoencoder`.
 - There is no script or CLI entry point. Everything runs from the notebooks in `notebooks/`. Their first cell switches to the repo root.
 - `tests/` holds test scripts for the constraint helpers in `General_Functions.py` and `Objectives.py`. They are not part of the run.
 
@@ -222,7 +223,7 @@ each batch (data, labels, index):
     index  → position in the dataset; picks the batch's block of the full constraint matrix in Semi-Force
 ```
 
-`dataset_name` is turned into the function name `get_<name>_np` in `Datasets/Datasets.py`.
+`dataset_name` is turned into the function name `get_<name>_np` in `semi_dcss/Datasets.py`.
 
 | `dataset_name` | Type | Classes (label values) | Files needed in `Datasets/` |
 |---|---|---|---|
