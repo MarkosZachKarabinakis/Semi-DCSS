@@ -2,6 +2,13 @@
 
 # Semi-DCSS
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/banner-dark-static.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/banner-light-static.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+  <img src="docs/assets/banner-light.svg" width="100%" alt="Animation: scattered points get must-link and cannot-link constraints, then training pulls must-links together, pushes cannot-links apart and forms three clusters">
+</picture>
+
 [![Python 3.10](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch 2.7.1](https://img.shields.io/badge/PyTorch-2.7.1-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Docker](https://img.shields.io/badge/Docker-supported-2496ED?logo=docker&logoColor=white)](#docker)
@@ -150,7 +157,7 @@ Set `dataset_name` in the notebook's **Load Dataset** cell. Put the dataset file
 | `synthetic` | tabular | 4 | none, generated in code |
 
 > [!IMPORTANT]
-> - EMNIST needs the unzipped binary (idx) files from the [EMNIST dataset](https://www.nist.gov/itl/products-and-services/emnist-dataset).
+> - EMNIST needs the gzipped files (`emnist-*-ubyte.gz`) from the [EMNIST dataset](https://www.nist.gov/itl/products-and-services/emnist-dataset). Keep them as `.gz`: the code reads them compressed.
 > - Set `n_clusters` to the number in the table. Set `is_mlp_ae = True` for tabular datasets and `False` for images.
 > - Train and test files are merged, so every run uses the whole dataset.
 
