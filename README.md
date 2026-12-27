@@ -25,20 +25,20 @@ Constraints come from the dataset labels: same label = must-link (+1), different
 - Cᵢⱼ = +1 for must-link, −1 for cannot-link, 0 when i = j.
 - B is the batch size. The sums run over all ordered pairs (i, j) in the batch, so each pair counts twice.
 
-The loss terms are in `semi_dcss/Objectives.py`. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full training loops.
+The loss terms are in `semi_dcss/objectives.py`. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full training loops.
 
 ## Repository layout
 
 ```
 Semi-DCSS/
 ├── semi_dcss/                  all code
-│   ├── Autoencoder.py          model, pretraining and the training loops
-│   ├── Objectives.py           loss terms
-│   ├── RBF.py                  RBF layer (the clustering head)
-│   ├── General_Functions.py    constraint and distance matrices, saving results
-│   ├── Visualization.py        t-SNE plots
-│   ├── Evaluation.py           ACC, purity, NMI, ARI
-│   └── Datasets.py             dataset loaders
+│   ├── autoencoder.py          model, pretraining and the training loops
+│   ├── objectives.py           loss terms
+│   ├── rbf.py                  RBF layer (the clustering head)
+│   ├── general_functions.py    constraint and distance matrices, saving results
+│   ├── visualization.py        t-SNE plots
+│   ├── evaluation.py           ACC, purity, NMI, ARI
+│   └── datasets.py             dataset loaders
 ├── notebooks/                  one notebook per method: settings and run order
 ├── datasets/                   dataset files
 ├── tests/                      test scripts for the constraint helpers
@@ -79,9 +79,9 @@ pip install -r requirements.txt --extra-index-url https://download.pytorch.org/w
 
 ## Datasets
 
-Set `dataset_name` in the notebook's **Load Dataset** cell. Put the dataset files in `Datasets/<folder>/`. These folders are git-ignored, so the files are not committed (Pendigits is already in the repo).
+Set `dataset_name` in the notebook's **Load Dataset** cell. Put the dataset files in `datasets/<folder>/`. These folders are git-ignored, so the files are not committed (Pendigits is already in the repo).
 
-| `dataset_name` | Type | Clusters | Files in `Datasets/` |
+| `dataset_name` | Type | Clusters | Files in `datasets/` |
 |---|---|---|---|
 | `emnist_mnist` | image | 10 | `Emnist/emnist-mnist-*` |
 | `emnist_balanced_digits` | image | 10 | `Emnist/emnist-balanced-*` |

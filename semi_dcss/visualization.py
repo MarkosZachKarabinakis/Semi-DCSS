@@ -2,7 +2,7 @@ import numpy as np
 from sklearn.manifold import TSNE
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
-from semi_dcss.General_Functions import General_Functions
+from semi_dcss.general_functions import General_Functions
 
 class Visualization:
 

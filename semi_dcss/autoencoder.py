@@ -5,10 +5,10 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.nn.functional import softmax
-from semi_dcss import RBF as rbf
-from semi_dcss.Objectives import Objectives
-from semi_dcss.Evaluation import Evaluator
-from semi_dcss.General_Functions import General_Functions
+from semi_dcss import rbf
+from semi_dcss.objectives import Objectives
+from semi_dcss.evaluation import Evaluator
+from semi_dcss.general_functions import General_Functions
 
 class GenericAutoencoder(nn.Module):
 
