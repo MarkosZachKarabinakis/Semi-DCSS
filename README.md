@@ -67,7 +67,7 @@ Open this URL in your web browser.
 In JupyterLab, open:
 
 ```text
-DCSS_Demo.ipynb
+notebooks/DCSS_Demo.ipynb
 ```
 
 and run the notebook cells sequentially.
@@ -87,7 +87,7 @@ pip install -r requirements.txt --extra-index-url https://download.pytorch.org/w
 Then open:
 
 ```text
-DCSS_Demo.ipynb
+notebooks/DCSS_Demo.ipynb
 ```
 
 using Jupyter Notebook, JupyterLab, Visual Studio Code, or another compatible environment, and run the notebook cells sequentially.
