@@ -3,27 +3,27 @@ import sys
 import torch
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from semi_dcss.general_functions import General_Functions
+from semi_dcss.constraints import Constraints
 
 torch.set_printoptions(profile="full")
 
 latent = torch.tensor([[0., 0.], [3., 4.], [6., 8.]]) # nxd type tensor (like the encoder output)
 
-distance_matrix = General_Functions().make_distance_matrix(latent)
+distance_matrix = Constraints().make_distance_matrix(latent)
 
 print("Latent:", latent)
 print(distance_matrix)
 
 latent = torch.tensor([[0.], [3.], [5.]]) # nx1 type tensor
 
-distance_matrix = General_Functions().make_distance_matrix(latent)
+distance_matrix = Constraints().make_distance_matrix(latent)
 
 print("Latent:", latent.flatten())
 print(distance_matrix)
 
 latent = torch.tensor([0., 3., 5.]) # n, type tensor
 
-distance_matrix = General_Functions().make_distance_matrix(latent)
+distance_matrix = Constraints().make_distance_matrix(latent)
 
 print("Latent:", latent)
 print(distance_matrix)

@@ -9,6 +9,7 @@ from semi_dcss import rbf
 from semi_dcss.objectives import Objectives
 from semi_dcss.evaluation import Evaluator
 from semi_dcss.general_functions import General_Functions
+from semi_dcss.constraints import Constraints
 
 class GenericAutoencoder(nn.Module):
 
@@ -251,9 +252,9 @@ class GenericAutoencoder(nn.Module):
                 
                 reconstructions = self.forward(data)
                 code = self.encoder(data)
-                distance_matrix = General_Functions().make_distance_matrix(code)
+                distance_matrix = Constraints().make_distance_matrix(code)
                 device_labels = labels.to(self.device)
-                sub_constraint_matrix = General_Functions().make_constraint_matrix(device_labels, optimizer_version=True)
+                sub_constraint_matrix = Constraints().make_constraint_matrix(device_labels, optimizer_version=True)
                 soft_clustering = self.forward_softMax(data).to(self.device)
 
                 soft_sil = self.objectives.soft_silhouette(code, soft_clustering, requires_distance_grad=True)
@@ -319,10 +320,10 @@ class GenericAutoencoder(nn.Module):
 
                 reconstructions = self.forward(data)
                 code = self.encoder(data)
-                squared_distances = General_Functions().make_distance_matrix(code)
-                sub_constraint_matrix = General_Functions().make_sub_matrix(constraint_matrix, indexes).to(self.device)
-                must_link_matrix = General_Functions().keep_value(sub_constraint_matrix, 1)
-                cannot_link_matrix = General_Functions().keep_value(sub_constraint_matrix, -1)
+                squared_distances = Constraints().make_distance_matrix(code)
+                sub_constraint_matrix = Constraints().make_sub_matrix(constraint_matrix, indexes).to(self.device)
+                must_link_matrix = Constraints().keep_value(sub_constraint_matrix, 1)
+                cannot_link_matrix = Constraints().keep_value(sub_constraint_matrix, -1)
                 soft_clustering = self.forward_softMax(data).to(self.device)
 
                 soft_sil = self.objectives.soft_silhouette(code, soft_clustering, requires_distance_grad=True)
