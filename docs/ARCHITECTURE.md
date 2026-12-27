@@ -36,6 +36,7 @@ notebooks/*.ipynb                      entry points: settings + run order (secti
 │   ├── objectives.py                  soft_silhouette(), entropy()   loss terms (+ constraint losses)
 │   ├── evaluation.py                  Evaluator                      ACC, PUR, NMI, ARI
 │   ├── constraints.py                 Constraints                    distance and constraint matrices
+│   ├── printing.py                    EpochPrinter                   per-epoch table in the terminal
 │   └── general_functions.py           create_directory()             folder for the weights
 ├── constraints.py                     make_constraint_matrix()       labels → n×n constraints (Semi-Force)
 ├── general_functions.py               save_excel()                   scores → Data.xlsx
@@ -187,7 +188,7 @@ After the last batch:
 
 7. Hard clusters = argmax of the kept memberships.
 8. `evaluator.evaluate_model(...)` compares hard clusters with labels → ACC, PUR, NMI, ARI.
-9. Add one row to `df_eval` and print it.
+9. Add one row to `df_eval`, and print the epoch as one row of an aligned table (`EpochPrinter` in `printing.py`, with the method's columns: `DCSS_COLUMNS`, `SEMI_DISTANCE_COLUMNS` or `SEMI_FORCE_COLUMNS`). The header is printed before the first row.
 
 It returns the last epoch's `(z, labels, clusters)`.
 
@@ -289,7 +290,7 @@ Results/<dataset_name>/SSAE/<n_epochs>_Eps_ld_<latent_dim>_out_<n_clusters>_bs_<
 
 **Logging**
 - [ ] The loss values (`Rec_Loss`, `Cl_Loss`, `Soft_Sil`, the printed `Entropy`, `Semi L`, `Attr L`, `Rep L`, and the pretraining `Loss`) are **sums over the epoch's batches**, not means. `Avg Entropy` and `Avg SSil` (printed by `train_autoencoder` only) are means. ACC, PUR, NMI and ARI are computed once over the whole epoch.
-- [ ] `Soft_Sil` is on different scales. `train_autoencoder` stores the plain sum (`autoencoder.py:204`). The two semi methods store it multiplied by `sil_lambda` (`:272`, `:342`). So `Cl_Loss + Soft_Sil = n_batches × sil_lambda` holds only in the semi methods.
+- [ ] `Soft_Sil` is on different scales. `train_autoencoder` stores the plain sum (`autoencoder.py:207`). The two semi methods store it multiplied by `sil_lambda` (`:277`, `:349`). So `Cl_Loss + Soft_Sil = n_batches × sil_lambda` holds only in the semi methods.
 - [ ] `Cl_Loss`, the printed `Entropy` and the constraint terms are multiplied by their λ in all three methods.
 - [ ] Entropy and the constraint terms are printed but not saved to `df_eval`.
 

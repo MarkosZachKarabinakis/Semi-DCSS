@@ -60,6 +60,7 @@ Semi-DCSS/
 │   ├── rbf.py                  RBF layer (the clustering head)
 │   ├── constraints.py          constraint and distance matrices
 │   ├── general_functions.py    folders and saving results
+│   ├── printing.py             per-epoch table printed during training
 │   ├── visualization.py        t-SNE plots
 │   ├── evaluation.py           ACC, purity, NMI, ARI
 │   └── datasets.py             dataset loaders

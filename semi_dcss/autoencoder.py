@@ -10,6 +10,7 @@ from semi_dcss.objectives import Objectives
 from semi_dcss.evaluation import Evaluator
 from semi_dcss.general_functions import General_Functions
 from semi_dcss.constraints import Constraints
+from semi_dcss.printing import EpochPrinter, DCSS_COLUMNS, SEMI_DISTANCE_COLUMNS, SEMI_FORCE_COLUMNS
 
 class GenericAutoencoder(nn.Module):
 
@@ -167,6 +168,8 @@ class GenericAutoencoder(nn.Module):
         optimizer = optim.Adam(self.parameters(), lr=self.lr)
         MSE = nn.MSELoss()
         
+        printer = EpochPrinter(DCSS_COLUMNS, self.n_epochs)
+
         # Train Autoencoder
         for epoch in range(self.n_epochs):
             sum_rec_loss = 0
@@ -222,7 +225,7 @@ class GenericAutoencoder(nn.Module):
             self.df_eval.loc[epoch] = [sum_rec_loss, sum_clustering_loss, sum_soft_silhouette, acc, pur, nmi, ari]
             avg_soft_silhouette = sum_soft_silhouette / len(self.dataloader)
             avg_entropy = sum_entropy / len(self.dataloader)
-            print(f'Ep: {epoch} Rec L: {sum_rec_loss:.4f} Cl L: {sum_clustering_loss:.4f} Entropy: {sum_scaled_entropy:.4f} Avg Entropy: {avg_entropy:.4f} SSil: {sum_soft_silhouette:.4f} Avg SSil: {avg_soft_silhouette:.4f} ACC: {acc:.2f} PUR: {pur:.2f} NMI: {nmi:.2f} ARI: {ari:.2f}')
+            printer.print_row(epoch, {'Rec L': sum_rec_loss, 'Cl L': sum_clustering_loss, 'Entropy': sum_scaled_entropy, 'Avg Entropy': avg_entropy, 'SSil': sum_soft_silhouette, 'Avg SSil': avg_soft_silhouette, 'ACC': acc, 'PUR': pur, 'NMI': nmi, 'ARI': ari})
 
         return self.latent_data_list, self.labels_list, self.clusters_list
 
@@ -232,6 +235,8 @@ class GenericAutoencoder(nn.Module):
         optimizer = optim.Adam(self.parameters(), lr=self.lr)
         MSE = nn.MSELoss()
         
+        printer = EpochPrinter(SEMI_DISTANCE_COLUMNS, self.n_epochs)
+
         # Train Autoencoder
         for epoch in range(self.n_epochs):
             sum_rec_loss = 0
@@ -289,7 +294,7 @@ class GenericAutoencoder(nn.Module):
 
             acc, pur, nmi, ari = self.evaluator.evaluate_model(self.latent_data_list, self.labels_list, self.clusters_list)
             self.df_eval.loc[epoch] = [sum_rec_loss, sum_clustering_loss, sum_soft_silhouette, acc, pur, nmi, ari]
-            print(f'Ep: {epoch} Rec L: {sum_rec_loss:.4f} Cl L: {sum_clustering_loss:.4f} Entropy: {sum_entropy:.4f} SSil: {sum_soft_silhouette:.4f} Semi L: {sum_semi_supervised_loss:.4f} ACC: {acc:.2f} PUR: {pur:.2f} NMI: {nmi:.2f} ARI: {ari:.2f}')
+            printer.print_row(epoch, {'Rec L': sum_rec_loss, 'Cl L': sum_clustering_loss, 'Entropy': sum_entropy, 'SSil': sum_soft_silhouette, 'Semi L': sum_semi_supervised_loss, 'ACC': acc, 'PUR': pur, 'NMI': nmi, 'ARI': ari})
 
         return self.latent_data_list, self.labels_list, self.clusters_list
 
@@ -298,6 +303,8 @@ class GenericAutoencoder(nn.Module):
 
         optimizer = optim.Adam(self.parameters(), lr=self.lr)
         MSE = nn.MSELoss()
+
+        printer = EpochPrinter(SEMI_FORCE_COLUMNS, self.n_epochs)
 
         # Train Autoencoder
         for epoch in range(self.n_epochs):
@@ -359,7 +366,7 @@ class GenericAutoencoder(nn.Module):
 
             acc, pur, nmi, ari = self.evaluator.evaluate_model(self.latent_data_list, self.labels_list, self.clusters_list)
             self.df_eval.loc[epoch] = [sum_rec_loss, sum_clustering_loss, sum_soft_silhouette, acc, pur, nmi, ari]
-            print(f'Ep: {epoch} Rec L: {sum_rec_loss:.4f} Cl L: {sum_clustering_loss:.4f} Entropy: {sum_entropy:.4f} SSil: {sum_soft_silhouette:.4f} Attr L: {sum_attraction_force:.4f} Rep L: {sum_repulsion_force:.4f} Forces L: {sum_attraction_force + sum_repulsion_force:.4f} ACC: {acc:.2f} PUR: {pur:.2f} NMI: {nmi:.2f} ARI: {ari:.2f}')
+            printer.print_row(epoch, {'Rec L': sum_rec_loss, 'Cl L': sum_clustering_loss, 'Entropy': sum_entropy, 'SSil': sum_soft_silhouette, 'Attr L': sum_attraction_force, 'Rep L': sum_repulsion_force, 'Forces L': sum_attraction_force + sum_repulsion_force, 'ACC': acc, 'PUR': pur, 'NMI': nmi, 'ARI': ari})
 
         return self.latent_data_list, self.labels_list, self.clusters_list
 
