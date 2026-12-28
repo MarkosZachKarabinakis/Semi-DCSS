@@ -42,3 +42,36 @@ class Constraints:
         torch.eq(tensor, value, out=kept)
         kept.mul_(value)
         return kept
+
+    def apply_density(self, constraint_matrix, density, seed=None, chunk_size=1024):
+        # Keeps each pair (i, j) of the upper triangle (j > i) with probability `density` and sets the rest to 0 (unknown pair).
+        # Then copies the upper triangle into the lower one, so the matrix stays symmetric. Works in place.
+        if not 0 <= density <= 1:
+            raise ValueError(f"density must be between 0 and 1, got {density}")
+
+        n = constraint_matrix.shape[0]
+        device = constraint_matrix.device
+
+        # Own random generator: the global random stream (notebook seed) is not touched
+        generator = torch.Generator(device=device)
+        if seed is None:
+            generator.seed()
+        else:
+            generator.manual_seed(seed)
+
+        # Upper triangle, in chunks of rows: rows start..stop, columns start..n
+        for start in range(0, n, chunk_size):
+            stop = min(start + chunk_size, n)
+            block = constraint_matrix[start:stop, start:]
+            upper = torch.ones(block.shape, dtype=torch.bool, device=device).triu(1)
+            unknown = torch.rand(block.shape, generator=generator, device=device) >= density
+            block[upper & unknown] = 0
+
+        # Lower triangle = transposed upper triangle, in the same chunks
+        for start in range(0, n, chunk_size):
+            stop = min(start + chunk_size, n)
+            constraint_matrix[start:stop, :start] = constraint_matrix[:start, start:stop].T
+            block = constraint_matrix[start:stop, start:stop]
+            block.copy_(block.triu(1) + block.triu(1).T)
+
+        return constraint_matrix
